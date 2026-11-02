@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use Transfer Security Guard, please cite it using this metadata."
+title: "Transfer Security Guard"
+version: 0.1.0
+date-released: 2026-11-02
+authors:
+  - family-names: "Hary903"
+repository-code: "https://github.com/Hary903/transfer-security-guard"
+license: MIT

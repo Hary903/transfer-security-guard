@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transfer-security-guard"
+version = "0.1.0"
+description = "Privacy-first local checks for suspicious crypto-transfer messages and links"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+
+[project.scripts]
+transfer-security-guard = "transfer_security_guard:main"
+
+[tool.setuptools]
+py-modules = ["transfer_security_guard"]
