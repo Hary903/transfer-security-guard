@@ -2,15 +2,42 @@
 
 Privacy-first, local-only checks for suspicious cryptocurrency-transfer messages and links.
 
+> **Fast when routine. Friction when risky.**
+>
+> Transfer Security Guard is an adaptive risk engine for the human decision that happens *before* an irreversible crypto transfer. It keeps routine checks fast, then recommends stronger independent verification only when multiple risk signals accumulate.
+
 > This is a decision-support tool, not a security guarantee. It never sends transactions, opens pasted links, stores credentials, or connects to an exchange.
 
-## What it checks
+## Why this is different
+
+Most crypto security products focus on a wallet signature or an on-chain transaction. This project focuses earlier: the message, pressure, link, and transfer request that can persuade someone to send funds in the first place.
+
+It is intentionally non-custodial and local-first. It does not need an exchange login, wallet connection, API key, or seed phrase to provide a useful pause-and-verify workflow.
+
+## Adaptive risk model
+
+| Risk level | Experience | Recommended action |
+| --- | --- | --- |
+| No matched signal | Fast local summary | Continue only after checking the official exchange app yourself. |
+| One matched signal | Short step-up | Independently verify the sender, destination, and request through official channels. |
+| Multiple matched signals | High-risk pause | Stop sending, logging in, or sharing information; use an official app or support channel to verify. |
+
+The result never says that a message, link, or transfer is safe. No match is an **unknown** result, not approval.
+
+## What it checks today
 
 - Urgency and time-pressure tactics
 - Seed phrase, password, 2FA, or OTP requests
 - Deposit, fine, unlock-fee, or verification-fee demands
 - Pressure to transfer to an unfamiliar address
 - URL shorteners and unrecognized domains, including bare domains
+
+## What it helps you do
+
+- Turn a suspicious message into an explainable list of risk signals
+- Pause before a transfer request becomes an irreversible action
+- Follow an independent verification path instead of opening a supplied link
+- Keep inspection local, without uploading pasted messages to this project
 
 ## What it never does
 
@@ -38,7 +65,13 @@ python3 -m py_compile transfer_security_guard.py test_transfer_security_guard.py
 
 ## Product direction
 
-The free local checker is the trust layer. Future paid offerings may provide organisation-level safety policies, training workflows, and privacy-preserving reporting. They will remain non-custodial: no wallet custody, transaction execution, or exchange credential storage.
+The free local checker is the trust layer. The roadmap is an **Adaptive Transfer Risk Engine** with faster routine scans, explainable risk signals, risk-based step-up guidance, and privacy-preserving local reports.
+
+Future paid offerings may provide organisation-level safety policies, training workflows, and privacy-preserving reporting. They will remain non-custodial: no wallet custody, transaction execution, or exchange credential storage.
+
+## Feedback
+
+Use [GitHub Issues](https://github.com/Hary903/transfer-security-guard/issues) for product feedback. Never include seed phrases, private keys, passwords, one-time codes, or private transfer messages in an issue.
 
 ## Attribution and reuse
 
