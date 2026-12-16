@@ -30,7 +30,7 @@ The result never says that a message, link, or transfer is safe. No match is an 
 - Seed phrase, password, 2FA, or OTP requests
 - Deposit, fine, unlock-fee, or verification-fee demands
 - Pressure to transfer to an unfamiliar address
-- URL shorteners and unrecognized domains, including bare domains
+- URL shorteners and unrecognized domains, including bare domains (repeat links from the same hostname count once)
 
 ## What it helps you do
 
