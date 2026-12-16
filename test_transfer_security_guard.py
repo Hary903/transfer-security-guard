@@ -18,6 +18,24 @@ class TransferSecurityGuardTests(unittest.TestCase):
         self.assertIn("unrecognized_url", {flag["code"] for flag in suspicious["flags"]})
         self.assertNotIn("unrecognized_url", {flag["code"] for flag in official["flags"]})
 
+    def test_signal_words_do_not_match_inside_unrelated_english_words(self):
+        result = analyze_message("Refined summary: insurgent, passwordless, and hotspot.")
+        self.assertEqual(result["risk_level"], "unknown")
+
+    def test_standalone_english_signals_still_match_in_mixed_language(self):
+        result = analyze_message("OTP는 공유하지 마세요. Verification fees는 주의하세요.")
+        self.assertEqual({flag["code"] for flag in result["flags"]}, {"secret_request", "payment_demand"})
+
+    def test_repeated_links_from_one_domain_count_once(self):
+        result = analyze_message("참고: https://example.net/a https://EXAMPLE.NET/b")
+        self.assertEqual(result["risk_level"], "caution")
+        self.assertEqual([flag["code"] for flag in result["flags"]], ["unrecognized_url"])
+
+    def test_distinct_unrecognized_domains_are_counted_separately(self):
+        result = analyze_message("참고: https://example.net/a https://example.org/b")
+        self.assertEqual(result["risk_level"], "high")
+        self.assertEqual(len(result["flags"]), 2)
+
     def test_only_small_positive_content_lengths_are_accepted(self):
         self.assertEqual(_valid_content_length("24000"), 24000)
         for value in (None, "", "-1", "0", "24001", "not-a-number"):
