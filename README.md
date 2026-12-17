@@ -56,6 +56,11 @@ python3 transfer_security_guard.py
 
 Open `http://127.0.0.1:8084` in your browser. The server is bound to loopback only.
 
+The checker accepts up to 12,000 Unicode code points after normalizing line
+endings. Longer submissions are rejected rather than partially analyzed.
+Result and form-error pages do not include the pasted text and ask the browser
+not to cache the response. This does not clear browser history or the clipboard.
+
 ## Verify
 
 ```bash

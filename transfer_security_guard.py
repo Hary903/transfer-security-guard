@@ -54,7 +54,12 @@ URL_RE = re.compile(
 )
 SHORTENER_DOMAINS = {"bit.ly", "t.co", "tinyurl.com", "goo.gl", "is.gd", "ow.ly", "buff.ly", "rebrand.ly"}
 OFFICIAL_DOMAINS = {"upbit.com", "binance.com"}
-MAX_FORM_BODY_BYTES = 24_000
+MAX_MESSAGE_CHARS = 12_000
+# One form field. A four-byte UTF-8 character can expand to 12 encoded bytes.
+MAX_FORM_BODY_BYTES = len(b"message=") + MAX_MESSAGE_CHARS * 12
+INPUT_LIMIT_KO = f"메시지는 {MAX_MESSAGE_CHARS:,}자까지 검사할 수 있습니다."
+INPUT_TOO_LONG_KO = f"{INPUT_LIMIT_KO} 내용을 줄인 뒤 다시 제출해 주세요."
+INVALID_FORM_KO = "입력을 읽지 못했습니다. 메시지를 다시 제출해 주세요."
 
 
 def _domain(url: str) -> str:
@@ -123,9 +128,9 @@ def analyze_message(message: object) -> dict[str, object]:
     }
 
 
-def render_page(message: str = "", result: dict[str, object] | None = None) -> str:
-    """Render local HTML with user-controlled content escaped."""
-    safe_message = escape(message, quote=True)
+def render_page(*, result: dict[str, object] | None = None, error: str = "") -> str:
+    """Render results without including the submitted message."""
+    error_html = f'<p role="alert">{escape(error)}</p>' if error else ""
     result_html = ""
     if result is not None:
         flags = result["flags"]  # type: ignore[index]
@@ -145,7 +150,11 @@ def render_page(message: str = "", result: dict[str, object] | None = None) -> s
 <title>전송 보안 가드 — 로컬 점검</title>
 <style>body{{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6}}textarea{{width:100%;min-height:180px;box-sizing:border-box}}button{{padding:10px 16px}}.result{{margin-top:24px;padding:16px;border-radius:8px;background:#fff7e8}}.high{{background:#fff0f0}}.notice{{font-size:.9em;color:#555}}</style>
 <h1>전송 보안 가드</h1><p>의심스러운 전송 메시지나 링크를 붙여 넣어 로컬 규칙으로 점검합니다. 실제 전송·로그인·링크 열기는 하지 않습니다.</p>
-<form method=\"post\"><label for=\"message\">검사할 메시지 또는 링크</label><textarea id=\"message\" name=\"message\" maxlength=\"12000\" placeholder=\"여기에 붙여 넣으세요\">{safe_message}</textarea><p><button type=\"submit\">로컬에서 점검</button></p></form>{result_html}
+{error_html}
+<form method=\"post\"><label for=\"message\">검사할 메시지 또는 링크</label>
+<p id=\"input-limit\">{INPUT_LIMIT_KO}</p>
+<textarea id=\"message\" name=\"message\" aria-describedby=\"input-limit\" autocomplete=\"off\" placeholder=\"여기에 붙여 넣으세요\"></textarea>
+<p><button type=\"submit\">로컬에서 점검</button></p></form>{result_html}
 """
 
 
@@ -156,15 +165,35 @@ class SecurityGuardHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         length = _valid_content_length(self.headers.get("Content-Length"))
         if length is None:
-            self.send_error(HTTPStatus.BAD_REQUEST, "Expected a small form submission.")
+            try:
+                oversized = int(self.headers.get("Content-Length", "")) > MAX_FORM_BODY_BYTES
+            except ValueError:
+                oversized = False
+            status = HTTPStatus.REQUEST_ENTITY_TOO_LARGE if oversized else HTTPStatus.BAD_REQUEST
+            error = INPUT_TOO_LONG_KO if oversized else INVALID_FORM_KO
+            self._write(render_page(error=error), status)
             return
-        raw = self.rfile.read(length).decode("utf-8", errors="replace")
-        message = parse_qs(raw).get("message", [""])[0][:12_000]
-        self._write(render_page(message, analyze_message(message)))
+        body = self.rfile.read(length)
+        try:
+            if len(body) != length:
+                raise ValueError("Incomplete body")
+            fields = parse_qs(
+                body.decode("utf-8"), keep_blank_values=True, strict_parsing=True,
+                errors="strict", max_num_fields=1,
+            )
+            message = fields["message"][0].replace("\r\n", "\n").replace("\r", "\n")
+        except (ValueError, KeyError):
+            self._write(render_page(error=INVALID_FORM_KO), HTTPStatus.BAD_REQUEST)
+            return
+        if len(message) > MAX_MESSAGE_CHARS:
+            self._write(render_page(error=INPUT_TOO_LONG_KO), HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return
+        self._write(render_page(result=analyze_message(message)))
 
-    def _write(self, page: str) -> None:
+    def _write(self, page: str, status: HTTPStatus = HTTPStatus.OK) -> None:
         data = page.encode("utf-8")
-        self.send_response(HTTPStatus.OK)
+        self.send_response(status)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
